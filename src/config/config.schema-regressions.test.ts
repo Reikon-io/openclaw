@@ -224,4 +224,43 @@ describe("config schema regressions", () => {
 
     expect(res.ok).toBe(true);
   });
+
+  it("rejects hooks.defaultSessionKey that does not match allowedSessionKeyPrefixes", () => {
+    const res = validateConfigObject({
+      hooks: {
+        enabled: true,
+        token: "test-token",
+        defaultSessionKey: "hook:github",
+        allowedSessionKeyPrefixes: ["hook:github:"],
+      },
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      const messages = res.issues.map((i) => i.message);
+      expect(messages.some((m) => m.includes("defaultSessionKey"))).toBe(true);
+    }
+  });
+
+  it("accepts hooks.defaultSessionKey that matches allowedSessionKeyPrefixes", () => {
+    const res = validateConfigObject({
+      hooks: {
+        enabled: true,
+        token: "test-token",
+        defaultSessionKey: "hook:github:default",
+        allowedSessionKeyPrefixes: ["hook:github:"],
+      },
+    });
+    expect(res.ok).toBe(true);
+  });
+
+  it("accepts hooks config without allowedSessionKeyPrefixes", () => {
+    const res = validateConfigObject({
+      hooks: {
+        enabled: true,
+        token: "test-token",
+        defaultSessionKey: "hook:github",
+      },
+    });
+    expect(res.ok).toBe(true);
+  });
 });

@@ -604,6 +604,29 @@ export const OpenClawSchema = z
         internal: InternalHooksSchema,
       })
       .strict()
+      .superRefine((val, ctx) => {
+        const prefixes = val.allowedSessionKeyPrefixes;
+        if (!Array.isArray(prefixes) || prefixes.length === 0) {
+          return;
+        }
+        const normalizedPrefixes = prefixes
+          .map((p) => p.trim().toLowerCase())
+          .filter(Boolean);
+        if (normalizedPrefixes.length === 0) {
+          return;
+        }
+        const defaultKey = val.defaultSessionKey?.trim();
+        if (defaultKey) {
+          const keyLower = defaultKey.toLowerCase();
+          if (!normalizedPrefixes.some((prefix) => keyLower.startsWith(prefix))) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ["defaultSessionKey"],
+              message: `hooks.defaultSessionKey "${defaultKey}" does not match any of hooks.allowedSessionKeyPrefixes (${normalizedPrefixes.join(", ")})`,
+            });
+          }
+        }
+      })
       .optional(),
     web: z
       .object({
